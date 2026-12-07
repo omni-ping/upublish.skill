@@ -32630,7 +32630,7 @@ async function openUrlIfLocal(url, localFiles, opener = open_default) {
   await opener(url);
 }
 var PACKAGE_NAME = "@omniping/upublish";
-var PACKAGE_VERSION = "0.12.53";
+var PACKAGE_VERSION = "0.12.54";
 var DEFAULT_HEARTBEAT_INTERVAL_MS = 15000;
 function installUpdateNote(server, callerDeps) {
   let pendingNote = null;

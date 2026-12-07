@@ -77,7 +77,7 @@ export async function openUrlIfLocal(
 // ─── Constants ────────────────────────────────────────────────────────────────
 
 export const PACKAGE_NAME = "@omniping/upublish";
-export const PACKAGE_VERSION = "0.12.53";
+export const PACKAGE_VERSION = "0.12.54";
 
 // ─── Server factory ───────────────────────────────────────────────────────────
 
