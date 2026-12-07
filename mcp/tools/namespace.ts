@@ -83,7 +83,8 @@ async function domainAdd({ hostname }: DomainArgs, coreDeps: CoreDeps): Promise<
   if (result.action !== "add") return unexpected();
   const records = result.records.map((r) => `  ${r.type}  name: ${r.name}  value: ${r.value}`).join("\n");
   return okResponse(
-    `Connected "${result.hostname}" (id: ${result.namespace.id}).\n\n` +
+    `Connected "${result.hostname}" (domain id: ${result.id} — use it for domain status/remove).\n` +
+    `Address: ${result.namespace.name} (namespace id: ${result.namespace.id}).\n\n` +
     `Add these DNS record(s) at your registrar:\n${records}\n\n` +
     `${result.note}`,
   );

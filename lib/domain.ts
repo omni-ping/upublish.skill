@@ -88,6 +88,8 @@ export type DomainArgs =
 
 interface DomainAddResult {
   action: "add";
+  /** The domain's id — what `status` and `remove` take (not the namespace id). */
+  id: string;
   /** The hostname that was connected. */
   hostname: string;
   /** The DNS records the customer must add at their registrar (copy-paste). */
@@ -159,6 +161,7 @@ async function add(apiClient: ApiClient, hostname: string): Promise<DomainAddRes
   const res = await apiClient.post<AddDomainResponse>("/api/domains", { hostname });
   return {
     action: "add",
+    id: res.domain.id,
     hostname: res.domain.hostname,
     records: toRecords(res.dns_instructions),
     namespace: {
@@ -208,8 +211,9 @@ async function remove(apiClient: ApiClient, id: string): Promise<DomainRemoveRes
  * Renders exactly what the server returns, so the apex/subdomain branching from
  * Phase 4 is honored: a subdomain (`{ cname }`) yields a single CNAME and never
  * an apex A-record; an apex (`{ apex, www }`) yields the A + the www CNAME. The
- * record `name` is derived from the hostname leg (apex ⇒ "@", "www.<h>" ⇒ "www",
- * otherwise the leftmost label).
+ * record `name` is derived from the hostname leg (apex ⇒ "@", otherwise the name
+ * relative to the 2-label apex: "www.<h>" ⇒ "www", "blog.<h>" ⇒ "blog",
+ * "a.b.<h>" ⇒ "a.b").
  */
 function toRecords(
   instructions: { apex: DnsLeg; www: DnsLeg } | { cname: DnsLeg },
@@ -224,13 +228,15 @@ function toRecords(
   ];
 }
 
-/** Reduces a fully-qualified record host to the short name a registrar expects. */
+/**
+ * Reduces a fully-qualified record host to the short name a registrar expects: the
+ * labels left of the 2-label apex (the backend's apex heuristic), or "@" for the
+ * apex itself.
+ */
 function recordName(leg: DnsLeg): string {
   const labels = leg.hostname.split(".");
-  // Apex A-record: the root host is the bare domain (2 labels) ⇒ "@".
-  if (leg.type === "A" && labels.length === 2) return "@";
-  // www / subdomain CNAME ⇒ leftmost label.
-  return labels[0];
+  if (labels.length <= 2) return "@";
+  return labels.slice(0, -2).join(".");
 }
 
 /**

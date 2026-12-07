@@ -30855,6 +30855,7 @@ async function add(apiClient, hostname) {
   const res = await apiClient.post("/api/domains", { hostname });
   return {
     action: "add",
+    id: res.domain.id,
     hostname: res.domain.hostname,
     records: toRecords(res.dns_instructions),
     namespace: {
@@ -30896,9 +30897,9 @@ function toRecords(instructions) {
 }
 function recordName(leg) {
   const labels = leg.hostname.split(".");
-  if (leg.type === "A" && labels.length === 2)
+  if (labels.length <= 2)
     return "@";
-  return labels[0];
+  return labels.slice(0, -2).join(".");
 }
 function mapDomainError(err) {
   const m = err.message;
@@ -31713,7 +31714,8 @@ async function domainAdd({ hostname }, coreDeps) {
     return unexpected2();
   const records = result.records.map((r) => `  ${r.type}  name: ${r.name}  value: ${r.value}`).join(`
 `);
-  return okResponse(`Connected "${result.hostname}" (id: ${result.namespace.id}).
+  return okResponse(`Connected "${result.hostname}" (domain id: ${result.id} \u2014 use it for domain status/remove).
+` + `Address: ${result.namespace.name} (namespace id: ${result.namespace.id}).
 
 ` + `Add these DNS record(s) at your registrar:
 ${records}
