@@ -117,6 +117,40 @@ describe("DW-5.1: domain MCP tool", () => {
     fs.unlinkSync(credFile);
   });
 
+  test("test_domain_add_prints_the_domain_id_that_status_accepts", async () => {
+    // The pithos.omni.ooo report: add printed the namespace id, and status/remove with it 404'd.
+    const add = {
+      domain: { id: "dom-7", hostname: "pithos.omni.ooo", verified: false },
+      namespace: { id: "ns-9", name: "pithos.omni.ooo", domain: "pithos.omni.ooo" },
+      a_record_ip: "37.16.9.151",
+      dns_instructions: { cname: { type: "CNAME", hostname: "pithos.omni.ooo", value: "custom.upubli.sh" } },
+    };
+    const { credFile, deps } = makeDeps(
+      mockFetch((url, init) => {
+        if (url.endsWith("/api/domains") && init?.method === "POST") return { status: 201, body: add };
+        if (url.endsWith("/api/domains/dom-7/status")) {
+          return { status: 200, body: { domain: { ...add.domain, hostname_status: "pending", ssl_status: "pending_validation" } } };
+        }
+        return { status: 404, body: { error: "Domain not found" } };
+      }),
+    );
+    const tools = getTools(createServer(deps));
+
+    const res = await tools["domain"].handler({ action: "add", hostname: "pithos.omni.ooo" });
+    expect(res.isError).toBeUndefined();
+    const text = res.content[0].text;
+    expect(text).toContain("domain id: dom-7");
+    expect(text).toContain("namespace id: ns-9");
+    expect(text).toContain("CNAME  name: pithos  value: custom.upubli.sh");
+
+    // Following the printed id works.
+    const printedId = /domain id: (\S+)/.exec(text)![1];
+    const status = await tools["domain"].handler({ action: "status", id: printedId });
+    expect(status.isError).toBeUndefined();
+    expect(status.content[0].text).toContain("pithos.omni.ooo");
+    fs.unlinkSync(credFile);
+  });
+
   test("test_domain_status_reports_active", async () => {
     const { credFile, deps } = makeDeps(
       mockFetch(() => ({

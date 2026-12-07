@@ -110,6 +110,50 @@ describe("domain — add", () => {
   });
 });
 
+describe("domain — add: ids and record names", () => {
+  it("test_add_returns_the_domain_id_not_the_namespace_id", async () => {
+    const { api } = client([{ status: 201, body: addResponse("example.com", APEX_DNS) }]);
+
+    const result = await domain(api, { action: "add", hostname: "example.com" });
+    if (result.action !== "add") throw new Error("narrow");
+
+    // status/remove take the domain id; the namespace id 404s there.
+    expect(result.id).toBe("dom-1");
+    expect(result.namespace.id).toBe("ns-1");
+  });
+
+  it("test_add_apex_record_names", async () => {
+    const { api } = client([{ status: 201, body: addResponse("example.com", APEX_DNS) }]);
+
+    const result = await domain(api, { action: "add", hostname: "example.com" });
+    if (result.action !== "add") throw new Error("narrow");
+
+    expect(result.records).toEqual([
+      { type: "A", name: "@", value: "37.16.9.151" },
+      { type: "CNAME", name: "www", value: "custom.upubli.sh" },
+    ]);
+  });
+
+  it("test_add_subdomain_record_name_is_its_label", async () => {
+    const { api } = client([{ status: 201, body: addResponse("blog.example.com", SUBDOMAIN_DNS) }]);
+
+    const result = await domain(api, { action: "add", hostname: "blog.example.com" });
+    if (result.action !== "add") throw new Error("narrow");
+
+    expect(result.records).toEqual([{ type: "CNAME", name: "blog", value: "custom.upubli.sh" }]);
+  });
+
+  it("test_add_multi_label_subdomain_record_name_is_relative_to_the_apex", async () => {
+    const dns = { cname: { type: "CNAME", hostname: "a.b.example.com", value: "custom.upubli.sh" } };
+    const { api } = client([{ status: 201, body: addResponse("a.b.example.com", dns) }]);
+
+    const result = await domain(api, { action: "add", hostname: "a.b.example.com" });
+    if (result.action !== "add") throw new Error("narrow");
+
+    expect(result.records).toEqual([{ type: "CNAME", name: "a.b", value: "custom.upubli.sh" }]);
+  });
+});
+
 // ─── action: status ─────────────────────────────────────────────────────────
 
 describe("domain — status", () => {
